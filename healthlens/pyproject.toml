@@ -1,0 +1,28 @@
+[project]
+name = "healthlens"
+version = "0.1.0"
+description = "Clinical Intelligence Multi-Agent System built on Databricks"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "langgraph>=0.2.55",
+    "langchain>=0.3.7",
+    "langchain-community>=0.3.7",
+    "databricks-langchain>=0.1.1",
+    "databricks-sdk>=0.36.0",
+    "mlflow[databricks]>=2.18.0",
+    "unitycatalog-ai[databricks]>=0.2.0",
+    "unitycatalog-langchain[databricks]>=0.2.0",
+    "databricks-vectorsearch>=0.40",
+    "pypdf>=5.1.0",
+    "tiktoken>=0.8.0",
+    "pydantic>=2.10.1",
+    "psycopg2-binary>=2.9.10",
+    "python-dotenv>=1.0.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv]
+package = false

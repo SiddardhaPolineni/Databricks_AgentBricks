@@ -1,0 +1,52 @@
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+dist/
+build/
+*.egg
+
+# uv
+.uv/
+uv.lock
+
+# Environment variables
+.env
+.env.*
+
+# Jupyter / Databricks notebooks checkpoints
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.iml
+
+# MLflow
+mlruns/
+mlartifacts/
+
+# Local data (don't commit raw MIMIC data)
+ingestion/data/
+*.csv
+*.parquet
+
+# FAISS local index
+*.faiss
+*.pkl
+
+# SQLite memory (local dev only)
+*.db
+*.sqlite
