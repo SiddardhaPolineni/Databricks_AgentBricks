@@ -1,0 +1,97 @@
+# Tables, views and UC functions are not bundle resource types, so a job
+# applies the SQL files in dependency order. Every file is idempotent
+# (IF NOT EXISTS or CREATE OR REPLACE).
+resources:
+  jobs:
+    deploy_sql_objects:
+      name: healthlens-deploy-sql-objects
+      description: Applies the HealthLens tables, views, column comments and agent functions
+      tasks:
+        - task_key: ddl_document_chunks
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../sql/ddl/ddl_document_chunks.sql
+        - task_key: ddl_parsed_documents
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../sql/ddl/ddl_parsed_documents.sql
+        - task_key: ddl_memory
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../sql/ddl/ddl_memory.sql
+        - task_key: ddl_eval_results
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../sql/ddl/ddl_eval_results.sql
+
+        - task_key: view_admissions
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../sql/views/vw_admissions.sql
+        - task_key: view_diagnosis
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../sql/views/vw_diagnosis.sql
+        - task_key: view_labs
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../sql/views/vw_labs.sql
+        - task_key: view_medications
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../sql/views/vw_medications.sql
+
+        - task_key: view_column_comments
+          depends_on:
+            - task_key: view_admissions
+            - task_key: view_diagnosis
+            - task_key: view_labs
+            - task_key: view_medications
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../sql/views/vw_column_comments.sql
+
+        - task_key: fn_get_patient_summary
+          depends_on:
+            - task_key: view_column_comments
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../sql/functions/fn_get_patient_summary.sql
+        - task_key: fn_get_admission_diagnoses
+          depends_on:
+            - task_key: view_column_comments
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../sql/functions/fn_get_admission_diagnoses.sql
+        - task_key: fn_get_lab_results
+          depends_on:
+            - task_key: view_column_comments
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../sql/functions/fn_get_lab_results.sql
+        - task_key: fn_get_admission_medications
+          depends_on:
+            - task_key: view_column_comments
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../sql/functions/fn_get_admission_medications.sql
+        - task_key: fn_find_admissions_by_diagnosis
+          depends_on:
+            - task_key: view_column_comments
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../sql/functions/fn_find_admissions_by_diagnosis.sql

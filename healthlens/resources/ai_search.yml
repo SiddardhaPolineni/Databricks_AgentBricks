@@ -1,0 +1,21 @@
+# AI Search endpoint and the guideline index (self-managed embeddings).
+# The embeddings in curated.document_chunks_embedded are computed by the
+# refresh notebook, so the index only syncs the stored vectors.
+resources:
+  vector_search_endpoints:
+    healthlens_endpoint:
+      name: healthlens_ai_search
+      endpoint_type: STANDARD
+
+  vector_search_indexes:
+    document_chunks_index:
+      name: ${var.catalog}.agent.document_chunks_index
+      endpoint_name: ${resources.vector_search_endpoints.healthlens_endpoint.name}
+      primary_key: chunk_id
+      index_type: DELTA_SYNC
+      delta_sync_index_spec:
+        source_table: ${var.catalog}.curated.document_chunks_embedded
+        pipeline_type: TRIGGERED
+        embedding_vector_columns:
+          - name: embedding
+            embedding_dimension: 1024

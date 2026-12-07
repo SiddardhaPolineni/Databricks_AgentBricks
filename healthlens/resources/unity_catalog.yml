@@ -1,0 +1,37 @@
+# Unity Catalog containers. The catalog itself already exists and is not
+# managed here. Schemas and volumes are.
+resources:
+  schemas:
+    raw:
+      name: raw
+      catalog_name: ${var.catalog}
+      comment: "Landing zone: unprocessed source files and bronze tables"
+    curated:
+      name: curated
+      catalog_name: ${var.catalog}
+      comment: "Cleaned clinical data and document chunks used for retrieval"
+    derived:
+      name: derived
+      catalog_name: ${var.catalog}
+      comment: "Views derived from curated tables: decoded, joined and shaped for agent tools"
+    agent:
+      name: agent
+      catalog_name: ${var.catalog}
+      comment: "Agent state: memory, traces, evaluation results, registered models and tools"
+
+  volumes:
+    raw_documents:
+      name: documents
+      catalog_name: ${var.catalog}
+      schema_name: raw
+      comment: "Clinical guideline PDFs and other unstructured documents"
+    raw_structured:
+      name: structured
+      catalog_name: ${var.catalog}
+      schema_name: raw
+      comment: "Structured extracts (for example MIMIC CSV files). Do not commit to git"
+    agent_artifacts:
+      name: artifacts
+      catalog_name: ${var.catalog}
+      schema_name: agent
+      comment: "Evaluation datasets and agent artifacts"

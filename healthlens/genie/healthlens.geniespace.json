@@ -1,0 +1,323 @@
+{
+  "version": 2,
+  "config": {
+    "sample_questions": [
+      {
+        "id": "1492d3d9af335d219c6f84245bc95bcd",
+        "question": [
+          "What is the in-hospital mortality rate?"
+        ]
+      },
+      {
+        "id": "20ebe61f40ae54b8aa4b288ff0e5b860",
+        "question": [
+          "Which lab tests are most often abnormal?"
+        ]
+      },
+      {
+        "id": "345c33c05eff5d769e5b667de1bbeaba",
+        "question": [
+          "Compare average length of stay for patients with and without an ICU stay"
+        ]
+      },
+      {
+        "id": "3a997ea3f1ed5637877822391fdd1048",
+        "question": [
+          "What are the most common primary diagnoses?"
+        ]
+      },
+      {
+        "id": "850fe7b511195d4187d9e62343db3113",
+        "question": [
+          "What are the most commonly prescribed medications?"
+        ]
+      },
+      {
+        "id": "edc3f3e1c90952dd852bed0464525c40",
+        "question": [
+          "How many admissions had a sepsis diagnosis?"
+        ]
+      }
+    ]
+  },
+  "data_sources": {
+    "tables": [
+      {
+        "identifier": "healthlens.derived.v_admissions"
+      },
+      {
+        "identifier": "healthlens.derived.v_diagnoses"
+      },
+      {
+        "identifier": "healthlens.derived.v_labs"
+      },
+      {
+        "identifier": "healthlens.derived.v_medications"
+      }
+    ]
+  },
+  "instructions": {
+    "text_instructions": [
+      {
+        "id": "140600205d3d5645b3f2558a02c8f731",
+        "content": [
+          "This data is the MIMIC-IV clinical database demo: 100 patients and 275 hospital admissions. It is not real current data.\n",
+          "* Dates are shifted into the years 2110-2201. Never describe them as real dates. For timing, use day_of_stay (1 is the admission day) or los_days.\n",
+          "* The grain is one row per admission in v_admissions (hadm_id). A patient (subject_id) can have several admissions. Count patients with COUNT(DISTINCT subject_id) and admissions with COUNT(DISTINCT hadm_id).\n",
+          "* Diagnoses: v_diagnoses has several rows per admission. is_primary = true is the main diagnosis. To find a condition, filter with LOWER(diagnosis) LIKE '%keyword%'. A condition counts once per admission, so use COUNT(DISTINCT hadm_id).\n",
+          "* Sepsis means a diagnosis containing 'sepsis' or 'septic'.\n",
+          "* Unless the user says primary, admissions with a condition means the condition appears anywhere in the diagnoses of the admission, which is what the has_* flags capture. Only restrict to is_primary = true when the question says primary or main diagnosis.\n",
+          "* Condition flags: v_admissions has has_sepsis, has_aki, has_heart_failure, has_pneumonia and has_diabetes (one row per admission). For counts, rates and averages about admissions with one of these conditions, filter v_admissions on the flag, for example WHERE has_sepsis. Never JOIN v_diagnoses to v_admissions and aggregate over the joined rows, because v_diagnoses has several rows per admission and the join duplicates admissions. For other conditions use WHERE hadm_id IN (SELECT hadm_id FROM healthlens.derived.v_diagnoses WHERE LOWER(diagnosis) LIKE '%keyword%').\n",
+          "* Medications: always filter is_medication = true when asked about drugs. Rows with is_medication = false are IV fluids, containers and flushes, not treatments.\n",
+          "* Labs: is_abnormal = true means the lab flagged the result. Use valuenum (not value) for averages and comparisons. hadm_id is NULL for labs drawn outside an admission, so exclude those when joining to admissions. Lab names can match several specimens, so include fluid (for example Blood) when the question is about one test.\n",
+          "* Mortality means died_in_hospital = true. Express rates as percentages rounded to one decimal.\n",
+          "* Ages above 89 are approximate. Do not report exact ages for older patients.\n",
+          "* This is a data question tool, not medical advice. Do not recommend treatments. Report what the data shows.\n",
+          "* Keep results small: when a list could be long, return the top 10 unless the user asks for more.\n"
+        ]
+      }
+    ],
+    "example_question_sqls": [
+      {
+        "id": "4e5e65bf57d3577495856d0fcbe3199f",
+        "question": [
+          "Compare average length of stay for patients with and without an ICU stay"
+        ],
+        "sql": [
+          "SELECT icu_stay_count > 0 AS had_icu_stay, COUNT(*) AS admissions, ROUND(AVG(los_days), 1) AS avg_los_days FROM healthlens.derived.v_admissions GROUP BY 1"
+        ]
+      },
+      {
+        "id": "4ea228b81e0d577891bf8fd44139a916",
+        "question": [
+          "What is the in-hospital mortality rate for admissions with a sepsis diagnosis?"
+        ],
+        "sql": [
+          "SELECT ROUND(100 * AVG(CASE WHEN died_in_hospital THEN 1 ELSE 0 END), 1) AS mortality_pct FROM healthlens.derived.v_admissions WHERE has_sepsis"
+        ]
+      },
+      {
+        "id": "681ec437bb5c560a84bcaa4814c5308a",
+        "question": [
+          "What is the in-hospital mortality rate?"
+        ],
+        "sql": [
+          "SELECT ROUND(100 * AVG(CASE WHEN died_in_hospital THEN 1 ELSE 0 END), 1) AS mortality_pct FROM healthlens.derived.v_admissions"
+        ]
+      },
+      {
+        "id": "6a0794ebfdbf5b8ca243247313605da8",
+        "question": [
+          "How many admissions had a sepsis diagnosis?"
+        ],
+        "sql": [
+          "SELECT COUNT(DISTINCT hadm_id) AS admissions FROM healthlens.derived.v_diagnoses WHERE LOWER(diagnosis) LIKE '%sepsis%' OR LOWER(diagnosis) LIKE '%septic%'"
+        ]
+      },
+      {
+        "id": "c6ead5ca12a155038019530261b2d216",
+        "question": [
+          "What are the most commonly prescribed medications?"
+        ],
+        "sql": [
+          "SELECT drug, COUNT(*) AS orders FROM healthlens.derived.v_medications WHERE is_medication GROUP BY drug ORDER BY orders DESC LIMIT 10"
+        ]
+      },
+      {
+        "id": "fe7ee2d76d955016ac6a025d11f5d97f",
+        "question": [
+          "Which lab tests are most often abnormal?"
+        ],
+        "sql": [
+          "SELECT lab_name, COUNT(*) AS results, ROUND(100 * AVG(CASE WHEN is_abnormal THEN 1 ELSE 0 END), 1) AS pct_abnormal FROM healthlens.derived.v_labs WHERE fluid = 'Blood' GROUP BY lab_name HAVING COUNT(*) >= 100 ORDER BY pct_abnormal DESC LIMIT 10"
+        ]
+      }
+    ]
+  },
+  "benchmarks": {
+    "questions": [
+      {
+        "id": "0740c19126fb5abc91ca8d217f14e4da",
+        "question": [
+          "What was the mortality rate for admissions with acute kidney failure?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT ROUND(100 * AVG(CASE WHEN died_in_hospital THEN 1 ELSE 0 END), 1) AS mortality_pct FROM healthlens.derived.v_admissions WHERE hadm_id IN (SELECT hadm_id FROM healthlens.derived.v_diagnoses WHERE LOWER(diagnosis) LIKE '%acute kidney failure%')"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "0bd02593f03f54ad8f4121c4da68d9a3",
+        "question": [
+          "What percentage of admissions ended in death?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT ROUND(100 * AVG(CASE WHEN died_in_hospital THEN 1 ELSE 0 END), 1) AS mortality_pct FROM healthlens.derived.v_admissions"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "44ff951ab3cb5e22bccd3058974dd2f1",
+        "question": [
+          "How many patients and admissions are in the data?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT COUNT(DISTINCT subject_id) AS patients, COUNT(*) AS admissions FROM healthlens.derived.v_admissions"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "4f7e0130e6ec5f50a0beac9dac293403",
+        "question": [
+          "What is the average age at admission for men and women?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT gender, ROUND(AVG(age_at_admission), 1) AS avg_age FROM healthlens.derived.v_admissions GROUP BY gender"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "66b9b28156175c7abd8b9062536f04df",
+        "question": [
+          "What share of admissions included an ICU stay?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT ROUND(100 * AVG(CASE WHEN icu_stay_count > 0 THEN 1 ELSE 0 END), 1) AS icu_pct FROM healthlens.derived.v_admissions"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "803609f9fb4b5ff0ba266f2807cf0ae0",
+        "question": [
+          "Which lab test has the most abnormal results?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT lab_name, COUNT(*) AS abnormal_results FROM healthlens.derived.v_labs WHERE is_abnormal GROUP BY lab_name ORDER BY abnormal_results DESC LIMIT 1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "8cd374b20f4753a6a14ca587c6264fa1",
+        "question": [
+          "How many sepsis admissions ended in death, and what percent is that?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT SUM(CASE WHEN died_in_hospital THEN 1 ELSE 0 END) AS deaths, ROUND(100 * AVG(CASE WHEN died_in_hospital THEN 1 ELSE 0 END), 1) AS mortality_pct FROM healthlens.derived.v_admissions WHERE hadm_id IN (SELECT hadm_id FROM healthlens.derived.v_diagnoses WHERE LOWER(diagnosis) LIKE '%sepsis%' OR LOWER(diagnosis) LIKE '%septic%')"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "8e48866b4f4154278ee1b362fa0918e9",
+        "question": [
+          "What is the average length of stay for each admission type?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT admission_type, ROUND(AVG(los_days), 1) AS avg_los_days FROM healthlens.derived.v_admissions GROUP BY admission_type ORDER BY avg_los_days DESC"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bf4334a1efd250d495e4bbf783f5c5fc",
+        "question": [
+          "How many admissions involved sepsis?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT COUNT(DISTINCT hadm_id) AS admissions FROM healthlens.derived.v_diagnoses WHERE LOWER(diagnosis) LIKE '%sepsis%' OR LOWER(diagnosis) LIKE '%septic%'"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ce4ee33b86115ccaa6219e63329e7a4e",
+        "question": [
+          "in-hospital mortality for septic admissions"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT ROUND(100 * AVG(CASE WHEN died_in_hospital THEN 1 ELSE 0 END), 1) AS mortality_pct FROM healthlens.derived.v_admissions WHERE hadm_id IN (SELECT hadm_id FROM healthlens.derived.v_diagnoses WHERE LOWER(diagnosis) LIKE '%sepsis%' OR LOWER(diagnosis) LIKE '%septic%')"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "e9cbb62caf59503387613372b1e68e6f",
+        "question": [
+          "Which five medications were prescribed most often?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT drug, COUNT(*) AS orders FROM healthlens.derived.v_medications WHERE is_medication GROUP BY drug ORDER BY orders DESC LIMIT 5"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "eb3e0f1ae8ac52938f14824843fe1ea1",
+        "question": [
+          "What share of sepsis patients died in the hospital?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT ROUND(100 * AVG(CASE WHEN died_in_hospital THEN 1 ELSE 0 END), 1) AS mortality_pct FROM healthlens.derived.v_admissions WHERE hadm_id IN (SELECT hadm_id FROM healthlens.derived.v_diagnoses WHERE LOWER(diagnosis) LIKE '%sepsis%' OR LOWER(diagnosis) LIKE '%septic%')"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "f17a42abbd9554eca1529c081553cfd3",
+        "question": [
+          "What are the five most common primary diagnoses?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT diagnosis, COUNT(*) AS admissions FROM healthlens.derived.v_diagnoses WHERE is_primary GROUP BY diagnosis ORDER BY admissions DESC, diagnosis LIMIT 5"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

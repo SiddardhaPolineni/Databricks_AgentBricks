@@ -50,3 +50,6 @@ ingestion/data/
 # SQLite memory (local dev only)
 *.db
 *.sqlite
+
+# Databricks bundle local state
+.databricks/

@@ -1,0 +1,28 @@
+# HealthLens: Declarative Automation Bundle.
+# Defines the Databricks resources as code. Deploy with:
+#   databricks bundle validate
+#   databricks bundle plan
+#   databricks bundle deploy
+# Credentials come from DATABRICKS_HOST / DATABRICKS_TOKEN (or a CLI profile).
+
+bundle:
+  name: healthlens
+  # genie_spaces and catalogs require the direct deployment engine.
+  engine: direct
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Unity Catalog catalog that holds all HealthLens data
+    default: healthlens
+  warehouse_id:
+    description: SQL warehouse for jobs and the Genie Agent
+    lookup:
+      warehouse: "Serverless Starter Warehouse"
+
+targets:
+  dev:
+    default: true
+    mode: development
