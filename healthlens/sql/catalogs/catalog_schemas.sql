@@ -12,6 +12,9 @@ CREATE SCHEMA IF NOT EXISTS raw
 CREATE SCHEMA IF NOT EXISTS curated
   COMMENT 'Cleaned clinical data and document chunks used for retrieval';
 
+CREATE SCHEMA IF NOT EXISTS derived
+  COMMENT 'Views derived from curated tables: decoded, joined and shaped for agent tools';
+
 CREATE SCHEMA IF NOT EXISTS agent
   COMMENT 'Agent state: memory, traces, evaluation results, registered models and tools';
 

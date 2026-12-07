@@ -6,17 +6,6 @@
 -- Cost: both functions are billed under AI_FUNCTIONS. Parsing is the
 -- larger cost, so re-run stage 2 on its own when only tuning chunking.
 
-USE CATALOG healthlens;
-
--- Stage 1: parse. Skips files already parsed, so reruns are cheap.
-CREATE TABLE IF NOT EXISTS curated.parsed_documents (
-  document_id STRING NOT NULL,
-  source_uri  STRING NOT NULL,
-  parsed      VARIANT,
-  parsed_at   TIMESTAMP
-) USING DELTA
-COMMENT 'Raw ai_parse_document output, one row per PDF';
-
 INSERT INTO curated.parsed_documents
 SELECT
   regexp_extract(path, '([^/]+)\\.pdf$', 1) AS document_id,
